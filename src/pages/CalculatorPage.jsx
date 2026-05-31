@@ -1,107 +1,173 @@
-import { useContext, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CalculatorContext } from '../context/CalculatorContext';
-import WizardLayout from '../components/WizardLayout';
-import Step1 from '../components/Step1';
-import Step2 from '../components/Step2';
-import Step3 from '../components/Step3';
-import Step4 from '../components/Step4';
-import Step5 from '../components/Step5';
-import Step6 from '../components/Step6';
-import Step7 from '../components/Step7';
-
-const TOTAL_STEPS = 7;
-
-const stepComponents = {
-  1: Step1,
-  2: Step2,
-  3: Step3,
-  4: Step4,
-  5: Step5,
-  6: Step6,
-  7: Step7,
-};
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useCalculator } from '../context/CalculatorContext'
+import { TaxPreviewPanel } from '../components'
+import Step1Profile from '../components/wizard/Step1Profile'
+import Step2Salary from '../components/wizard/Step2Salary'
+import Step3HRA from '../components/wizard/Step3HRA'
+import Step4Investment80C from '../components/wizard/Step4Investment80C'
+import Step5Insurance80D from '../components/wizard/Step5Insurance80D'
+import Step6HomeLoan from '../components/wizard/Step6HomeLoan'
+import Step7NPSOther from '../components/wizard/Step7NPSOther'
 
 export default function CalculatorPage() {
-  const navigate = useNavigate();
-  const { state, updateStep } = useContext(CalculatorContext);
+  const navigate = useNavigate()
+  const { state, dispatch } = useCalculator()
 
-  const currentStep = state.currentStep;
-  const StepComponent = stepComponents[currentStep];
+  const handleFieldChange = (fields) => {
+    dispatch({ type: 'SET_FIELDS', fields })
+  }
 
-  const handleNext = () => {
-    if (currentStep === TOTAL_STEPS) {
-      navigate('/results');
-    } else {
-      updateStep(currentStep + 1);
+  const handleNextStep = () => {
+    dispatch({ type: 'COMPLETE_STEP', step: state.currentStep })
+    dispatch({ type: 'SET_STEP', step: state.currentStep + 1 })
+  }
+
+  const handleBackStep = () => {
+    if (state.currentStep > 1) {
+      dispatch({ type: 'SET_STEP', step: state.currentStep - 1 })
     }
-  };
+  }
 
-  const handleBack = () => {
-    if (currentStep > 1) {
-      updateStep(currentStep - 1);
-    } else {
-      navigate('/');
-    }
-  };
+  const handleComplete = () => {
+    dispatch({ type: 'COMPLETE_STEP', step: 7 })
+    navigate('/results')
+  }
 
-  // Step-by-step validation
-  const canProceed = useMemo(() => {
-    switch (currentStep) {
+  const renderCurrentStep = () => {
+    switch (state.currentStep) {
       case 1:
-        // Step 1: Both age and city required
-        return state.age && state.city;
+        return (
+          <Step1Profile
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+          />
+        )
       case 2:
-        // Step 2: In-hand salary required, must be ₹5K-₹25L
-        const inhand = parseFloat(state.monthlyInhand) || 0;
-        if (!state.monthlyInhand || inhand < 5000 || inhand > 2500000) return false;
-        // If PF selected, must have value
-        if (state.hasPF && !state.monthlyPF) return false;
-        // If TDS selected, must have value
-        if (state.hasTDS && !state.monthlyTDS) return false;
-        return true;
+        return (
+          <Step2Salary
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+            onBack={handleBackStep}
+          />
+        )
       case 3:
-        // Step 3: If HRA selected, basic salary and HRA received required
-        if (state.hasHRA) {
-          if (!state.monthlyBasicSalary || !state.monthlyHRAReceived) return false;
-          if (state.isRenting === null) return false;
-          if (state.isRenting && !state.monthlyRent) return false;
-        }
-        return true;
+        return (
+          <Step3HRA
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+            onBack={handleBackStep}
+          />
+        )
       case 4:
-        // Step 4: 80C - optional, always allow proceed
-        return true;
+        return (
+          <Step4Investment80C
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+            onBack={handleBackStep}
+          />
+        )
       case 5:
-        // Step 5: 80D - optional, always allow proceed
-        return true;
+        return (
+          <Step5Insurance80D
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+            onBack={handleBackStep}
+          />
+        )
       case 6:
-        // Step 6: Home Loan - if selected, property type required
-        if (state.hasHomeLoan) {
-          if (!state.homePropertyType) return false;
-          if (!state.homeLoanInterestAnnual) return false;
-        }
-        return true;
+        return (
+          <Step6HomeLoan
+            state={state}
+            onChange={handleFieldChange}
+            onNext={handleNextStep}
+            onBack={handleBackStep}
+          />
+        )
       case 7:
-        // Step 7: NPS/Interest/PT - all optional, always allow proceed
-        return true;
+        return (
+          <Step7NPSOther
+            state={state}
+            onChange={handleFieldChange}
+            onBack={handleBackStep}
+            onComplete={handleComplete}
+          />
+        )
       default:
-        return true;
+        return <div>Invalid step</div>
     }
-  }, [currentStep, state]);
+  }
+
+  const totalSteps = 7
+  const percentage = Math.round(((state.currentStep - 1) / totalSteps) * 100)
 
   return (
-    <WizardLayout
-      stepNumber={currentStep}
-      totalSteps={TOTAL_STEPS}
-      onNext={handleNext}
-      onBack={handleBack}
-      canProceed={canProceed}
-    >
-      {StepComponent ? <StepComponent /> : (
-        <div className="text-center py-12">
-          <p className="text-slate-600">Step {currentStep} coming soon...</p>
+    <div className="min-h-screen bg-bg-subtle py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Side: Wizard Step (60% width on large screens) */}
+        <div className="lg:col-span-7 bg-white rounded-3xl border border-border p-6 sm:p-8 shadow-sm">
+          {/* Progress Bar & Dots */}
+          <div className="mb-6 space-y-3">
+            <div className="flex justify-between items-center text-[10px] uppercase font-bold text-text-secondary">
+              <span>FocusTax Wizard</span>
+              <span className="text-brand">Step {state.currentStep} of {totalSteps} ({percentage}% complete)</span>
+            </div>
+            
+            {/* Dots representation */}
+            <div className="flex items-center space-x-2">
+              {Array.from({ length: totalSteps }).map((_, i) => {
+                const stepNum = i + 1
+                const isActive = state.currentStep === stepNum
+                const isCompleted = state.completedSteps.includes(stepNum)
+                return (
+                  <div
+                    key={stepNum}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      isActive
+                        ? 'w-8 bg-brand'
+                        : isCompleted
+                          ? 'w-3 bg-success'
+                          : 'w-3 bg-border'
+                    }`}
+                  />
+                )
+              })}
+            </div>
+            <div className="w-full bg-border rounded-full h-1 overflow-hidden">
+              <div 
+                className="bg-brand h-1 rounded-full transition-all duration-500" 
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Form Step rendering */}
+          <div className="mt-4">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={state.currentStep}
+                initial={{ x: 30, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: -30, opacity: 0 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+              >
+                {renderCurrentStep()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
-      )}
-    </WizardLayout>
-  );
+
+        {/* Right Side: Tax Preview Panel (40% width on large screens) */}
+        <div className="lg:col-span-5 lg:sticky lg:top-8 h-auto lg:h-[calc(100vh-4rem)]">
+          <TaxPreviewPanel state={state} />
+        </div>
+      </div>
+    </div>
+  )
 }

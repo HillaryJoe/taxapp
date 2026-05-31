@@ -1,29 +1,19 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
-import LandingPage from './pages/LandingPage';
-import CalculatorPage from './pages/CalculatorPage';
-import ResultsPage from './pages/ResultsPage';
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import LandingPage from './pages/LandingPage'
+import CalculatorPage from './pages/CalculatorPage'
+import ResultsPage from './pages/ResultsPage'
+import { CalculatorProvider } from './context/CalculatorContext'
 
-function AnimatedRoutes() {
-  const location = useLocation();
-
+export default function App() {
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/calculator" element={<CalculatorPage />} />
-        <Route path="/results" element={<ResultsPage />} />
-      </Routes>
-    </AnimatePresence>
-  );
+    <BrowserRouter>
+      <CalculatorProvider>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/calculator" element={<CalculatorPage />} />
+          <Route path="/results" element={<ResultsPage />} />
+        </Routes>
+      </CalculatorProvider>
+    </BrowserRouter>
+  )
 }
-
-function App() {
-  return (
-    <Router>
-      <AnimatedRoutes />
-    </Router>
-  );
-}
-
-export default App;
